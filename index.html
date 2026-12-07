@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sprawdź numer KSeF w tytule przelewu</title>
+  <meta name="description" content="Darmowe sprawdzenie, czy tytuł przelewu zawiera poprawny numer KSeF faktury (obowiązek od 1 stycznia 2027). Działa w przeglądarce, nic nie wysyła.">
+  <style>
+    :root { color-scheme: light dark; --ok: #1a7f37; --bad: #c62828; --warn: #9a6700; }
+    body { font: 17px/1.55 system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 8px; }
+    p.lead { margin: 0 0 28px; opacity: .8; }
+    label { display: block; font-weight: 600; margin: 20px 0 6px; }
+    input, textarea { width: 100%; box-sizing: border-box; font: 16px ui-monospace, monospace; padding: 10px 12px; border: 1px solid #8888; border-radius: 8px; background: transparent; color: inherit; }
+    textarea { min-height: 84px; resize: vertical; }
+    .hint { font-size: .85rem; opacity: .7; margin-top: 4px; }
+    #result { margin-top: 24px; padding: 14px 16px; border-radius: 8px; border-left: 4px solid #8888; min-height: 1.5em; }
+    #result.ok { border-color: var(--ok); }
+    #result.bad { border-color: var(--bad); }
+    #result .warn { color: var(--warn); margin-top: 6px; }
+    button { font: inherit; font-size: .9rem; margin-top: 16px; padding: 6px 12px; border-radius: 8px; border: 1px solid #8888; background: transparent; color: inherit; cursor: pointer; }
+    footer { margin-top: 48px; font-size: .85rem; opacity: .7; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Czy w tytule przelewu jest dobry numer KSeF?</h1>
+    <p class="lead">Od 1 stycznia 2027 przelew za fakturę z KSeF między czynnymi podatnikami VAT ma zawierać jej numer KSeF albo identyfikator zbiorczy. Sprawdź tytuł, zanim wyślesz przelew.</p>
+
+    <label for="expected">Numer KSeF z faktury</label>
+    <input id="expected" autocomplete="off" spellcheck="false" placeholder="1234567890-20261218-0A1B2C3D4E5F-7C">
+    <div class="hint">35 znaków. Przy płatności za kilka faktur: identyfikator zbiorczy (z „IZ”).</div>
+
+    <label for="title">Tytuł przelewu</label>
+    <textarea id="title" spellcheck="false" placeholder="FV 18/12/2026, 1234567890-20261218-0A1B2C3D4E5F-7C"></textarea>
+    <div class="hint"><span id="count">0</span> / 140 znaków</div>
+
+    <div id="result" role="status" aria-live="polite">Wpisz numer i tytuł.</div>
+    <button id="example" type="button">Wstaw fikcyjny przykład z błędem</button>
+  </main>
+
+  <footer>
+    <p>Sprawdzenie działa w Twojej przeglądarce. Numery i tytuły nigdzie nie są wysyłane, <a href="https://github.com/spietrza/ksef-tytul-przelewu">kod jest publiczny</a>.</p>
+    <p>Narzędzie sprawdza format i zgodność numeru, nie sumę kontrolną. To pomoc edukacyjna, nie porada podatkowa. Zasady płatności opisuje FAQ Ministerstwa Finansów na <a href="https://ksef.podatki.gov.pl/">ksef.podatki.gov.pl</a>.</p>
+  </footer>
+
+  <script type="module">
+    import { checkTitle, TITLE_LIMIT } from './check.js';
+    const $ = (id) => document.getElementById(id);
+    const render = () => {
+      const exp = $('expected').value, title = $('title').value;
+      $('count').textContent = title.length;
+      const box = $('result');
+      if (!exp && !title) { box.className = ''; box.textContent = 'Wpisz numer i tytuł.'; return; }
+      const r = checkTitle(exp, title);
+      box.className = r.status === 'ok' ? 'ok' : 'bad';
+      box.replaceChildren(document.createTextNode(r.message));
+      for (const w of r.warnings) {
+        const d = document.createElement('div'); d.className = 'warn'; d.textContent = w; box.append(d);
+      }
+    };
+    $('expected').addEventListener('input', render);
+    $('title').addEventListener('input', render);
+    $('example').addEventListener('click', () => {
+      $('expected').value = '1234567890-20261218-0A1B2C3D4E5F-7C';
+      $('title').value = 'FV 18/12/2026, 1234567890-20261218-0A1B2C3D4E5F-7D';
+      render();
+    });
+    console.assert(TITLE_LIMIT === 140);
+  </script>
+</body>
+</html>
