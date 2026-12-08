@@ -1,0 +1,6 @@
+{
+  "name": "ksef-narzedzia",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": ".", "html_handling": "auto-trailing-slash" },
+  "routes": [{ "pattern": "ksef.sebastianpietrzak.com", "custom_domain": true }]
+}
