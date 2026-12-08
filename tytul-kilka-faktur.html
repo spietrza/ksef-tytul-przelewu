@@ -11,9 +11,11 @@
 </head>
 <body>
   <nav aria-label="Narzędzia KSeF">
-    <a href="./">Sprawdź tytuł przelewu</a>
-    <a href="tytul-kilka-faktur" aria-current="page">Tytuł za kilka faktur</a>
-    <a href="roznica-vat">Kontrahent zapłacił mniej</a>
+    <a href="./">Tytuł przelewu</a>
+    <a href="tytul-kilka-faktur" aria-current="page">Kilka faktur</a>
+    <a href="roznica-vat">Zapłacił mniej</a>
+    <a href="numer-ksef">Sprawdź numer KSeF</a>
+    <a href="od-kiedy-ksef">Od kiedy KSeF</a>
   </nav>
   <main>
     <h1>Tytuł przelewu za kilka faktur</h1>
@@ -23,7 +25,7 @@
     <input id="prefix" autocomplete="off" placeholder="FV">
 
     <label for="ids">Numery KSeF faktur</label>
-    <textarea id="ids" spellcheck="false" rows="5" placeholder="1234567890-20261218-0A1B2C3D4E5F-7C&#10;1234567890-20261219-0A1B2C3D4E60-1D"></textarea>
+    <textarea id="ids" spellcheck="false" rows="5" placeholder="1234567890-20261218-0A1B2C3D4E5F-49&#10;1234567890-20261219-0A1B2C3D4E60-D6"></textarea>
     <div class="hint">Jeden numer w linii. Możesz wkleić też całe linijki z innym tekstem, numery zostaną wyłowione.</div>
 
     <div id="result" role="status" aria-live="polite">Wklej numery faktur.</div>
@@ -45,16 +47,18 @@
       $('copy').hidden = true;
       if (!r.ids.length) {
         box.className = r.invalid.length ? 'bad' : '';
-        box.replaceChildren(line(r.invalid.length ? 'Nie widzę tu numeru KSeF (35 znaków, np. 1234567890-20261218-0A1B2C3D4E5F-7C).' : 'Wklej numery faktur.'));
+        box.replaceChildren(line(r.invalid.length ? 'Nie widzę tu numeru KSeF (35 znaków, np. 1234567890-20261218-0A1B2C3D4E5F-49).' : 'Wklej numery faktur.'));
         return;
       }
       const out = document.createElement('output'); out.textContent = r.title;
-      const parts = [line(r.fits ? 'Tytuł gotowy:' : 'Tytuł jest za długi:'), out, line(`${r.title.length} / ${TITLE_LIMIT} znaków, faktur: ${r.ids.length}`)];
+      const good = r.fits && !r.typos.length;
+      const parts = [line(!r.fits ? 'Tytuł jest za długi:' : r.typos.length ? 'Popraw literówkę przed wysłaniem:' : 'Tytuł gotowy:'), out, line(`${r.title.length} / ${TITLE_LIMIT} znaków, faktur: ${r.ids.length}`)];
       if (!r.fits) parts.push(line('Bank może uciąć koniec tytułu razem z ostatnim numerem. Zapłać osobnymi przelewami albo podaj identyfikator zbiorczy (z „IZ”), który obejmuje wiele faktur jednym numerem.', 'warn'));
       if (r.invalid.length) parts.push(line(`Pominięte linie bez numeru KSeF: ${r.invalid.length}.`, 'warn'));
-      box.className = r.fits ? 'ok' : 'bad';
+      for (const id of r.typos) parts.push(line(`Numer ${id} ma błędną sumę kontrolną, czyli literówkę. Skopiuj go jeszcze raz.`, 'warn'));
+      box.className = good ? 'ok' : 'bad';
       box.replaceChildren(...parts);
-      $('copy').hidden = !r.fits;
+      $('copy').hidden = !good;
     };
     $('prefix').addEventListener('input', render);
     $('ids').addEventListener('input', render);

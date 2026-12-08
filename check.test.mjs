@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { checkTitle } from './check.js';
 
-const N = '1234567890-20261218-0A1B2C3D4E5F-7C';
-const IZ = '1234567890-IZ202701-0A1B2C3D4E5F-7C';
+const N = '1234567890-20261218-0A1B2C3D4E5F-49';
+const IZ = '1234567890-IZ202701-0A1B2C3D4E5F-49';
 
 assert.equal(checkTitle(N, `FV 18/12/2026, ${N}`).status, 'ok');
 assert.equal(checkTitle(N.toLowerCase(), `fv ${N.toLowerCase()}`).status, 'ok');
@@ -34,5 +34,27 @@ assert.deepEqual(t2.ids, [N, B]);
 assert.deepEqual(t2.invalid, ['ŚMIECI']);
 assert.equal(t2.title, `FV ${N} ${B}`);
 assert.equal(t2.fits, true);
-assert.equal(buildTitle('', [N, B, IZ, N.replace('7C', '00')].join('\n')).fits, false); // 4 numbers = 143 chars
+assert.equal(buildTitle('', [N, B, IZ, N.replace('-49', '-00')].join('\n')).fits, false); // 4 numbers = 143 chars
 console.log('ok 2');
+
+const { parseKsefNumber, ksefChecksum, ksefStart } = await import('./check.js');
+assert.equal(ksefChecksum('5265877635-20250826-0100001AF629'), 'AF'); // official example, CIRFMF/ksef-docs
+assert.equal(parseKsefNumber('5265877635-20250826-0100001AF629-AF').status, 'ok');
+assert.equal(parseKsefNumber(' 5265877635-20250826-0100001af629-af ').status, 'ok');
+assert.equal(parseKsefNumber('5265877635-20250826-0100001AF629-AE').expectedSum, 'AF');
+assert.equal(parseKsefNumber('5265877635-20250826-0100001AF629-AE').status, 'checksum');
+assert.equal(parseKsefNumber('5265877635-20250231-0100001AF629-AF').status, 'date');
+assert.equal(parseKsefNumber('5265877635-2025082-0100001AF629-AF').status, 'format');
+assert.equal(parseKsefNumber(IZ).kind, 'collective');
+assert.equal(parseKsefNumber('').status, 'empty');
+assert.equal(checkTitle('5265877635-20250826-0100001AF629-AE', 'FV').status, 'bad-expected');
+assert.match(checkTitle(N, 'FV 1234567890-20261218-0A1B2C3D4E5E-49').message, /literówka/);
+assert.deepEqual(buildTitle('', `${N}\n1234567890-20261218-0A1B2C3D4E5E-49`).typos, ['1234567890-20261218-0A1B2C3D4E5E-49']);
+
+const dec8 = new Date(2026, 11, 8);
+assert.deepEqual(ksefStart('small', dec8), { date: '2027-01-01', days: 24, started: false });
+assert.equal(ksefStart('rest', dec8).started, true);
+assert.equal(ksefStart('big', dec8).started, true);
+assert.equal(ksefStart('till', new Date(2027, 0, 1)).started, true);
+assert.equal(ksefStart('nope', dec8), null);
+console.log('ok 3');

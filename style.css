@@ -28,3 +28,7 @@ button { font: inherit; font-size: .9rem; margin-top: 16px; padding: 6px 12px; b
 button:hover { border-color: var(--accent); }
 footer { margin-top: 48px; font-size: .85rem; color: color-mix(in srgb, CanvasText 72%, Canvas); }
 a { color: var(--accent); text-underline-offset: 3px; }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { font-weight: 600; margin: 20px 0 6px; padding: 0; }
+label.opt { display: flex; gap: 10px; align-items: baseline; font-weight: 400; margin: 10px 0; cursor: pointer; }
+label.opt input { width: auto; }

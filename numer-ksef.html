@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sprawdź numer KSeF faktury: suma kontrolna i NIP</title>
+  <meta name="description" content="Wklej numer KSeF faktury, a sprawdzimy format, datę i sumę kontrolną CRC-8 i rozbijemy go na NIP sprzedawcy, datę i część techniczną. Działa w przeglądarce.">
+  <link rel="canonical" href="https://ksef.sebastianpietrzak.com/numer-ksef">
+  <script>if (location.hostname.endsWith('github.io')) location.replace('https://ksef.sebastianpietrzak.com' + location.pathname.replace('/ksef-tytul-przelewu', '') + location.search);</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav aria-label="Narzędzia KSeF">
+    <a href="./">Tytuł przelewu</a>
+    <a href="tytul-kilka-faktur">Kilka faktur</a>
+    <a href="roznica-vat">Zapłacił mniej</a>
+    <a href="numer-ksef" aria-current="page">Sprawdź numer KSeF</a>
+    <a href="od-kiedy-ksef">Od kiedy KSeF</a>
+  </nav>
+  <main>
+    <h1>Czy ten numer KSeF jest poprawny?</h1>
+    <p class="lead">Numer KSeF ma na końcu sumę kontrolną. Jedna literówka, np. B zamiast 8, i suma przestaje się zgadzać. Sprawdź numer, zanim wpiszesz go do przelewu albo zaczniesz szukać faktury w KSeF.</p>
+
+    <label for="num">Numer KSeF</label>
+    <input id="num" autocomplete="off" spellcheck="false" placeholder="5265877635-20250826-0100001AF629-AF">
+    <div class="hint">35 znaków. Działa też dla identyfikatora zbiorczego (z „IZ”).</div>
+
+    <div id="result" role="status" aria-live="polite">Wklej numer KSeF.</div>
+    <button id="example" type="button">Wstaw przykład z dokumentacji MF</button>
+  </main>
+
+  <footer>
+    <p>Wszystko działa w Twojej przeglądarce. Dane nigdzie nie są wysyłane, <a href="https://github.com/spietrza/ksef-tytul-przelewu">kod jest publiczny</a>.</p>
+    <p>Algorytm sumy kontrolnej (CRC-8) według <a href="https://github.com/CIRFMF/ksef-docs/blob/main/faktury/numer-ksef.md">dokumentacji Ministerstwa Finansów</a>. To pomoc edukacyjna, nie porada podatkowa.</p>
+  </footer>
+
+  <script type="module">
+    import { parseKsefNumber } from './check.js';
+    const $ = (id) => document.getElementById(id);
+    const line = (text, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text; return d; };
+    const table = (rows) => { const t = document.createElement('table'); for (const [k, v] of rows) { const tr = t.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = v; } return t; };
+    const fmt = (d) => `${d.slice(6)}.${d.slice(4, 6)}.${d.slice(0, 4)}`;
+    const MSG = {
+      empty: 'Wklej numer KSeF.',
+      format: 'To nie jest numer KSeF. Poprawny ma 35 znaków w układzie NIP-RRRRMMDD-12 znaków-2 znaki, np. 5265877635-20250826-0100001AF629-AF.',
+      date: 'Data w numerze nie istnieje w kalendarzu, więc w numerze jest literówka.',
+      checksum: 'Suma kontrolna się nie zgadza: w numerze jest literówka. Skopiuj go jeszcze raz z faktury albo z KSeF.',
+      ok: 'Numer jest poprawny.',
+    };
+    const render = () => {
+      const r = parseKsefNumber($('num').value);
+      const box = $('result');
+      box.className = r.status === 'ok' ? 'ok' : r.status === 'empty' ? '' : 'bad';
+      const parts = [line(MSG[r.status])];
+      if (r.nip) {
+        const rows = [['NIP sprzedawcy', r.nip]];
+        if (r.kind === 'collective') rows.push(['Rodzaj', 'identyfikator zbiorczy'], ['Miesiąc', `${r.date.slice(6)}.${r.date.slice(2, 6)}`]);
+        else rows.push(['Data przyjęcia do KSeF', fmt(r.date)]);
+        rows.push(['Część techniczna', r.tech], ['Suma kontrolna', r.kind === 'collective' ? `${r.sum} (nie sprawdzam)` : r.status === 'checksum' ? `${r.sum}, powinno być ${r.expectedSum}` : `${r.sum} ✓`]);
+        parts.push(table(rows));
+      }
+      if (r.status === 'checksum') parts.push(line('Nie poprawiaj sumy ręcznie: literówka może być w dowolnym miejscu numeru.', 'warn'));
+      box.replaceChildren(...parts);
+    };
+    $('num').addEventListener('input', render);
+    $('example').addEventListener('click', () => { $('num').value = '5265877635-20250826-0100001AF629-AF'; render(); });
+  </script>
+</body>
+</html>
