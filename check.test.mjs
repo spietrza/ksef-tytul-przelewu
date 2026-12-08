@@ -61,3 +61,38 @@ assert.equal(ksefStart('big', dec8).started, true);
 assert.equal(ksefStart('till', new Date(2027, 0, 1)).started, true);
 assert.equal(ksefStart('nope', dec8), null);
 console.log('ok 3');
+
+// Every tool must agree with parseKsefNumber: a number it rejects never passes the title check or the generator.
+// The numbers below have a correct checksum, so only the date is wrong (the bug: IZ with month 13 showed "OK").
+const withSum = (body) => `${body}-${ksefChecksum(body)}`;
+const BAD_DATES = [
+  withSum('1234567890-IZ202613-0A1B2C3D4E5F'), // month 13
+  withSum('1234567890-IZ202600-0A1B2C3D4E5F'), // month 00
+  withSum('1234567890-20261332-0A1B2C3D4E5F'), // day 32, month 13
+  withSum('1234567890-20260230-0A1B2C3D4E5F'), // 30 February
+  withSum('1234567890-20270229-0A1B2C3D4E5F'), // 29 February in a common year
+];
+const TYPO = '1234567890-20261218-0A1B2C3D4E5E-49'; // checksum typo
+const OFFICIAL = ['5265877635-20250826-0100001AF629-AF', '1111111111-IZ202607-65ED02180000-E7']; // MF examples, CIRFMF/ksef-docs
+for (const id of BAD_DATES) {
+  assert.equal(parseKsefNumber(id).status, 'date', id);
+  assert.equal(checkTitle(id, `Zapłata ${id}`).status, 'bad-expected', id);
+  assert.match(checkTitle(id, id).message, /kalendarzu/, id);
+  assert.equal(checkTitle(N, `FV ${id}`).status, 'other', id);
+  assert.match(checkTitle(N, `FV ${id}`).message, /kalendarzu/, id);
+  assert.deepEqual(buildTitle('FV', `${N}\n${id}`).badDates, [id], id);
+  assert.deepEqual(buildTitle('FV', id).typos, [], id);
+}
+for (const id of [...BAD_DATES, TYPO]) {
+  const r = buildTitle('', id);
+  assert.equal(r.typos.length + r.badDates.length, 1, id); // generator flags every number parseKsefNumber rejects
+  assert.notEqual(checkTitle(id, id).status, 'ok', id);
+}
+for (const id of [...OFFICIAL, N, IZ]) {
+  assert.equal(parseKsefNumber(id).status, 'ok', id);
+  assert.equal(checkTitle(id, `FV ${id}`).status, 'ok', id);
+  assert.deepEqual(buildTitle('FV', id), { title: `FV ${id}`, ids: [id], invalid: [], typos: [], badDates: [], fits: true }, id);
+}
+// Leap day is a real date.
+assert.equal(checkTitle(withSum('1234567890-20280229-0A1B2C3D4E5F'), withSum('1234567890-20280229-0A1B2C3D4E5F')).status, 'ok');
+console.log('ok 4');

@@ -22,8 +22,10 @@ export function checkTitle(expected, title) {
   if (!new RegExp(`^${ID_PATTERN.source}$`).test(exp)) {
     return { status: 'bad-expected', message: 'To nie wygląda na numer KSeF ani identyfikator zbiorczy (35 znaków, np. 1234567890-20261218-0A1B2C3D4E5F-7C). Skopiuj go jeszcze raz z faktury.', warnings };
   }
-  if (parseKsefNumber(exp).status === 'checksum') {
-    return { status: 'bad-expected', message: 'Ten numer KSeF ma błędną sumę kontrolną (ostatnie dwa znaki), więc jest w nim literówka. Skopiuj go jeszcze raz z faktury.', warnings };
+  const expFlaw = flaw(exp);
+  if (expFlaw) {
+    const why = expFlaw === 'checksum' ? 'ma błędną sumę kontrolną (ostatnie dwa znaki)' : 'ma datę albo miesiąc, których nie ma w kalendarzu';
+    return { status: 'bad-expected', message: `Ten numer KSeF ${why}, więc jest w nim literówka. Skopiuj go jeszcze raz z faktury.`, warnings };
   }
   const found = t.match(ID_PATTERN) || [];
   if (found.includes(exp)) {
@@ -33,7 +35,10 @@ export function checkTitle(expected, title) {
       : { status: 'ok', message: 'Numer KSeF jest w tytule i zgadza się z fakturą.', warnings };
   }
   if (found.length) {
-    const typo = parseKsefNumber(found[0]).status === 'checksum' ? ' Jego suma kontrolna się nie zgadza, więc to prawie na pewno literówka.' : ' To numer z innej faktury albo literówka.';
+    const typo = {
+      checksum: ' Jego suma kontrolna się nie zgadza, więc to prawie na pewno literówka.',
+      date: ' Ma datę albo miesiąc, których nie ma w kalendarzu, więc to prawie na pewno literówka.',
+    }[flaw(found[0])] ?? ' To numer z innej faktury albo literówka.';
     return { status: 'other', message: `W tytule jest inny numer (${found[0]}).${typo}`, warnings };
   }
   if (t.includes(exp.slice(0, 20))) {
@@ -65,7 +70,7 @@ export function vatShortfall(gross, paid, rate) {
 
 /**
  * Builds a transfer title from free text with KSeF numbers (one per line or mixed with other text).
- * @returns {{title: string, ids: string[], invalid: string[], fits: boolean}}
+ * @returns {{title: string, ids: string[], invalid: string[], typos: string[], badDates: string[], fits: boolean}}
  */
 export function buildTitle(prefix, numbersText) {
   const ids = [];
@@ -76,8 +81,9 @@ export function buildTitle(prefix, numbersText) {
     for (const id of found) if (!ids.includes(id)) ids.push(id);
   }
   const title = [String(prefix || '').trim(), ...ids].filter(Boolean).join(' ');
-  const typos = ids.filter((id) => parseKsefNumber(id).status === 'checksum');
-  return { title, ids, invalid, typos, fits: title.length <= TITLE_LIMIT };
+  const typos = ids.filter((id) => flaw(id) === 'checksum');
+  const badDates = ids.filter((id) => flaw(id) === 'date');
+  return { title, ids, invalid, typos, badDates, fits: title.length <= TITLE_LIMIT };
 }
 
 /** CRC-8 (poly 0x07, init 0x00) over the first 32 characters, as specified in CIRFMF/ksef-docs faktury/numer-ksef.md. */
@@ -108,6 +114,9 @@ export function parseKsefNumber(input) {
   const expectedSum = ksefChecksum(n.slice(0, 32));
   return { status: expectedSum === sum ? 'ok' : 'checksum', kind, nip, date, tech, sum, expectedSum };
 }
+
+/** Why a well-formed number cannot be real: 'checksum' or 'date' (a day or month that does not exist), else null. */
+const flaw = (id) => ({ checksum: 'checksum', date: 'date' })[parseKsefNumber(id).status] ?? null;
 
 const START = {
   big: '2026-02-01',    // sales above 200 mln zł gross in 2024
