@@ -7,6 +7,8 @@
   <meta name="description" content="Wklej numer KSeF faktury, a sprawdzimy format, datę i sumę kontrolną CRC-8 i rozbijemy go na NIP sprzedawcy, datę i część techniczną. Działa w przeglądarce.">
   <link rel="canonical" href="https://ksef.sebastianpietrzak.com/numer-ksef">
   <script>if (location.hostname.endsWith('github.io')) location.replace('https://ksef.sebastianpietrzak.com' + location.pathname.replace('/ksef-tytul-przelewu', '') + location.search);</script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Walidator numeru KSeF", "description": "Sprawdza format, datę i sumę kontrolną CRC-8 numeru KSeF faktury.", "url": "https://ksef.sebastianpietrzak.com/numer-ksef", "inLanguage": "pl", "applicationCategory": "FinanceApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "PLN"}, "author": {"@type": "Person", "name": "Sebastian Pietrzak", "url": "https://sebastianpietrzak.com"}}</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -27,6 +29,9 @@
 
     <div id="result" role="status" aria-live="polite">Wklej numer KSeF.</div>
     <button id="example" type="button">Wstaw przykład z dokumentacji MF</button>
+
+    <h2>Budowa numeru KSeF</h2>
+    <p>Numer ma 35 znaków: <code>NIP-RRRRMMDD-XXXXXXXXXXXX-SS</code>. NIP sprzedawcy (10 cyfr), data przyjęcia faktury do KSeF, 12 znaków technicznych (0–9, A–F) i suma kontrolna. Suma to CRC-8 (wielomian 0x07, wartość początkowa 0x00) z pierwszych 32 znaków, zapisana jako 2 znaki szesnastkowe. Identyfikator zbiorczy zamiast daty ma „IZ” i miesiąc, np. <code>IZ202701</code>.</p>
   </main>
 
   <footer>
