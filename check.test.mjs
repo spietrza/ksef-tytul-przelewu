@@ -4,7 +4,7 @@ import {
   checkTitle, buildTitle, vatShortfall, parseKsefNumber, findKsefNumbers, isValidNip, ksefChecksum, ksefStart, PROBLEM, TITLE_LIMIT,
 } from './check.js';
 
-const TODAY = new Date(2026, 11, 8); // fixed "today", so date rules do not drift with the calendar
+const TODAY = new Date('2026-12-08T12:00:00Z'); // fixed "today", so date rules do not drift with the calendar
 const withSum = (body) => `${body}-${ksefChecksum(body)}`;
 
 // Valid fixtures: NIP 1111111111 passes the NIP check (MF uses it in its own examples).
@@ -91,6 +91,14 @@ const OFFICIAL = ['5265877635-20250826-0100001AF629-AF', '1111111111-IZ202607-65
   // a number glued to other characters is not the number
   assert.notEqual(st(N, `9${N}`), 'ok');
   assert.notEqual(st(N, `${N}A`), 'ok');
+  // letters glued before the NIP do not break the number: it is whole, so it is not "truncated"
+  for (const t of [`KSEF${N}`, `nr${N}`, `KSeF:${N}`, `FV/${N}`]) assert.equal(st(N, t), 'ok', t);
+
+  // "today" is the date in Warsaw: just after midnight in Poland, a New York user (still the previous day) can paste today's number
+  const justAfterMidnight = new Date('2026-12-08T23:30:00Z'); // 9.12 00:30 in Warsaw, 8.12 18:30 in New York
+  const fresh = withSum('1111111111-20261209-0A1B2C3D4E5F');
+  assert.equal(parseKsefNumber(fresh, justAfterMidnight).status, 'ok');
+  assert.equal(parseKsefNumber(withSum('1111111111-20261210-0A1B2C3D4E5F'), justAfterMidnight).status, 'date'); // tomorrow in Warsaw
 
   // every reason parseKsefNumber gives rejects the expected number, with its own wording
   for (const [id, problem] of [[TYPO, 'checksum'], [withSum('1234567890-20261201-0A1B2C3D4E5F'), 'nip'], [withSum('1111111111-IZ202613-0A1B2C3D4E5F'), 'date']]) {
@@ -128,6 +136,11 @@ const OFFICIAL = ['5265877635-20250826-0100001AF629-AF', '1111111111-IZ202607-65
 
   assert.equal(buildTitle('', [N, B, IZ, TYPO].join('\n'), TODAY).fits, false); // 4 numbers + 3 spaces = 143 chars
   assert.equal(buildTitle('', [N, B, IZ].join('\n'), TODAY).title.length, 107);
+
+  // the generator rejects every number parseKsefNumber rejects, for each reason
+  for (const [id, problem] of [[TYPO, 'checksum'], [withSum('1234567890-20261201-0A1B2C3D4E5F'), 'nip'], [withSum('1111111111-IZ202613-0A1B2C3D4E5F'), 'date']]) {
+    assert.deepEqual(buildTitle('FV', `${N}\n${id}`, TODAY).rejected, [{ id, problem: PROBLEM[problem] }], id);
+  }
 
   const bad = buildTitle('FV', `${N}\n${TYPO}\n${withSum('1111111111-IZ202613-0A1B2C3D4E5F')}`, TODAY);
   assert.deepEqual(bad.rejected.map((x) => x.problem), [PROBLEM.checksum, PROBLEM.date]);
@@ -171,8 +184,9 @@ const OFFICIAL = ['5265877635-20250826-0100001AF629-AF', '1111111111-IZ202607-65
   assert.deepEqual(ksefStart('small', TODAY), { date: '2027-01-01', days: 24, started: false });
   assert.equal(ksefStart('rest', TODAY).started, true);
   assert.equal(ksefStart('big', TODAY).started, true);
-  assert.deepEqual(ksefStart('till', new Date(2027, 0, 1)), { date: '2027-01-01', days: 0, started: true }); // the day itself
-  assert.deepEqual(ksefStart('till', new Date(2026, 11, 31)), { date: '2027-01-01', days: 1, started: false });
+  assert.deepEqual(ksefStart('till', new Date('2027-01-01T12:00:00Z')), { date: '2027-01-01', days: 0, started: true }); // the day itself
+  assert.deepEqual(ksefStart('till', new Date('2026-12-31T12:00:00Z')), { date: '2027-01-01', days: 1, started: false });
   assert.equal(ksefStart('nope', TODAY), null);
+  assert.equal(ksefStart('till', new Date('2026-12-31T23:30:00Z')).started, true); // already 1.01 in Warsaw
   console.log('ok start');
 }

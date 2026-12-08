@@ -4,8 +4,9 @@
 export const TITLE_LIMIT = 140;
 // NIP-RRRRMMDD (invoice) or NIP-IZRRRRMM (collective identifier), 12 technical hex chars, 2-char checksum.
 const ID_BODY = String.raw`(\d{10})-(\d{8}|IZ\d{6})-([0-9A-F]{12})-([0-9A-F]{2})`;
-// Not glued to other letters or digits: "9" + number or number + "A" is a different, longer string.
-const ID_IN_TEXT = new RegExp(`(?<![0-9A-Z])${ID_BODY}(?![0-9A-Z])`, 'g');
+// Not glued to digits before ("9" + number is a different NIP) or to letters/digits after (a longer checksum).
+// Letters before are fine: "KSEF1111111111-…" or "nr1111111111-…" still holds the whole number.
+const ID_IN_TEXT = new RegExp(`(?<![0-9])${ID_BODY}(?![0-9A-Z])`, 'g');
 const ID_WHOLE = new RegExp(`^${ID_BODY}$`);
 const KSEF_LAUNCH = '20220101'; // KSeF went live on 1.01.2022, so no number is older
 
@@ -119,7 +120,8 @@ export function isValidNip(nip) {
   return r === Number(nip[9]);
 }
 
-const ymdLocal = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+// KSeF dates numbers in Polish time, so "today" is the date in Warsaw, not on the user's clock.
+const ymdWarsaw = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw' }).format(d).replaceAll('-', '');
 
 /**
  * Splits and validates a KSeF number or collective identifier (IZ). Both use the same CRC-8;
@@ -138,7 +140,7 @@ export function parseKsefNumber(input, today = new Date()) {
   if (!isValidNip(nip)) return { status: 'nip', ...parts };
   const ymd = kind === 'collective' ? `${date.slice(2)}01` : date;
   const d = new Date(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}T00:00:00Z`);
-  const latest = kind === 'collective' ? `${ymdLocal(today).slice(0, 6)}01` : ymdLocal(today);
+  const latest = kind === 'collective' ? `${ymdWarsaw(today).slice(0, 6)}01` : ymdWarsaw(today);
   const real = !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10).replaceAll('-', '') === ymd;
   if (!real || ymd < KSEF_LAUNCH || ymd > latest) return { status: 'date', ...parts };
   const expectedSum = ksefChecksum(n.slice(0, 32));
@@ -156,6 +158,7 @@ const START = {
 export function ksefStart(group, today = new Date()) {
   const date = START[group];
   if (!date) return null;
-  const days = Math.ceil((Date.parse(`${date}T00:00:00Z`) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+  const w = ymdWarsaw(today); // the deadline is a Polish date, so count days in Warsaw time like parseKsefNumber
+  const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${w.slice(0, 4)}-${w.slice(4, 6)}-${w.slice(6)}T00:00:00Z`)) / 86400000);
   return { date, days, started: days <= 0 };
 }
