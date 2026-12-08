@@ -48,7 +48,7 @@
     const MSG = {
       empty: 'Wklej numer KSeF.',
       format: 'To nie jest numer KSeF. Poprawny ma 35 znaków w układzie NIP-RRRRMMDD-12 znaków-2 znaki, np. 5265877635-20250826-0100001AF629-AF.',
-      date: 'Data w numerze nie istnieje w kalendarzu, więc w numerze jest literówka.',
+      date: 'Data albo miesiąc w numerze nie istnieje w kalendarzu, więc w numerze jest literówka.',
       checksum: 'Suma kontrolna się nie zgadza: w numerze jest literówka. Skopiuj go jeszcze raz z faktury albo z KSeF.',
       ok: 'Numer jest poprawny.',
     };
@@ -61,7 +61,7 @@
         const rows = [['NIP sprzedawcy', r.nip]];
         if (r.kind === 'collective') rows.push(['Rodzaj', 'identyfikator zbiorczy'], ['Miesiąc', `${r.date.slice(6)}.${r.date.slice(2, 6)}`]);
         else rows.push(['Data przyjęcia do KSeF', fmt(r.date)]);
-        rows.push(['Część techniczna', r.tech], ['Suma kontrolna', r.kind === 'collective' ? `${r.sum} (nie sprawdzam)` : r.status === 'checksum' ? `${r.sum}, powinno być ${r.expectedSum}` : `${r.sum} ✓`]);
+        rows.push(['Część techniczna', r.tech], ['Suma kontrolna', r.status === 'checksum' ? `${r.sum}, powinno być ${r.expectedSum}` : `${r.sum} ✓`]);
         parts.push(table(rows));
       }
       if (r.status === 'checksum') parts.push(line('Nie poprawiaj sumy ręcznie: literówka może być w dowolnym miejscu numeru.', 'warn'));

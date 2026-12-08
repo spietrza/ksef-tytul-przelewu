@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { checkTitle } from './check.js';
 
 const N = '1234567890-20261218-0A1B2C3D4E5F-49';
-const IZ = '1234567890-IZ202701-0A1B2C3D4E5F-49';
+const IZ = '1234567890-IZ202701-0A1B2C3D4E5F-17';
 
 assert.equal(checkTitle(N, `FV 18/12/2026, ${N}`).status, 'ok');
 assert.equal(checkTitle(N.toLowerCase(), `fv ${N.toLowerCase()}`).status, 'ok');
@@ -46,6 +46,9 @@ assert.equal(parseKsefNumber('5265877635-20250826-0100001AF629-AE').status, 'che
 assert.equal(parseKsefNumber('5265877635-20250231-0100001AF629-AF').status, 'date');
 assert.equal(parseKsefNumber('5265877635-2025082-0100001AF629-AF').status, 'format');
 assert.equal(parseKsefNumber(IZ).kind, 'collective');
+assert.equal(parseKsefNumber('1111111111-IZ202607-65ED02180000-E7').status, 'ok'); // official IZ example, open-api.json
+assert.equal(parseKsefNumber('1111111111-IZ202607-65ED02180000-E6').status, 'checksum');
+assert.equal(parseKsefNumber('1111111111-IZ202613-65ED02180000-E7').status, 'date');
 assert.equal(parseKsefNumber('').status, 'empty');
 assert.equal(checkTitle('5265877635-20250826-0100001AF629-AE', 'FV').status, 'bad-expected');
 assert.match(checkTitle(N, 'FV 1234567890-20261218-0A1B2C3D4E5E-49').message, /literówka/);
