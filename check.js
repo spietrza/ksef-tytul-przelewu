@@ -37,3 +37,40 @@ export function checkTitle(expected, title) {
   }
   return { status: 'missing', message: 'W tytule nie ma numeru KSeF. Dopisz go przed wysłaniem przelewu.', warnings };
 }
+
+const toGrosze = (s) => {
+  const t = String(s ?? '').replace(/[\s ]/g, '').replace(',', '.');
+  if (!/^\d+(\.\d{0,2})?$/.test(t)) return NaN;
+  return Math.round(Number(t) * 100);
+};
+
+/**
+ * Splits an underpayment into net and VAT, in grosze (integer math, no float drift).
+ * shortcut: one VAT rate per invoice; mixed-rate invoices need a per-rate split.
+ * @returns {{status: 'invalid'|'paid'|'over'|'short', missing: number, net: number, vat: number, invoiceVat: number}}
+ */
+export function vatShortfall(gross, paid, rate) {
+  const g = toGrosze(gross), p = toGrosze(paid), r = Number(rate);
+  const invoiceVat = Math.round(g * r / (100 + r));
+  if (!(g > 0) || Number.isNaN(p) || !(r >= 0)) return { status: 'invalid', missing: 0, net: 0, vat: 0, invoiceVat: 0 };
+  const missing = g - p;
+  if (missing === 0) return { status: 'paid', missing, net: 0, vat: 0, invoiceVat };
+  const vat = Math.round(Math.abs(missing) * r / (100 + r)) * Math.sign(missing);
+  return { status: missing > 0 ? 'short' : 'over', missing, net: missing - vat, vat, invoiceVat };
+}
+
+/**
+ * Builds a transfer title from free text with KSeF numbers (one per line or mixed with other text).
+ * @returns {{title: string, ids: string[], invalid: string[], fits: boolean}}
+ */
+export function buildTitle(prefix, numbersText) {
+  const ids = [];
+  const invalid = [];
+  for (const line of String(numbersText || '').toUpperCase().split(/\n/)) {
+    const found = line.match(ID_PATTERN) || [];
+    if (!found.length && line.trim()) invalid.push(line.trim());
+    for (const id of found) if (!ids.includes(id)) ids.push(id);
+  }
+  const title = [String(prefix || '').trim(), ...ids].filter(Boolean).join(' ');
+  return { title, ids, invalid, fits: title.length <= TITLE_LIMIT };
+}

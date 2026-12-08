@@ -5,24 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sprawdź numer KSeF w tytule przelewu</title>
   <meta name="description" content="Darmowe sprawdzenie, czy tytuł przelewu zawiera poprawny numer KSeF faktury (obowiązek od 1 stycznia 2027). Działa w przeglądarce, nic nie wysyła.">
-  <style>
-    :root { color-scheme: light dark; --ok: #1a7f37; --bad: #c62828; --warn: #9a6700; }
-    body { font: 17px/1.55 system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
-    h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 8px; }
-    p.lead { margin: 0 0 28px; opacity: .8; }
-    label { display: block; font-weight: 600; margin: 20px 0 6px; }
-    input, textarea { width: 100%; box-sizing: border-box; font: 16px ui-monospace, monospace; padding: 10px 12px; border: 1px solid #8888; border-radius: 8px; background: transparent; color: inherit; }
-    textarea { min-height: 84px; resize: vertical; }
-    .hint { font-size: .85rem; opacity: .7; margin-top: 4px; }
-    #result { margin-top: 24px; padding: 14px 16px; border-radius: 8px; border-left: 4px solid #8888; min-height: 1.5em; }
-    #result.ok { border-color: var(--ok); }
-    #result.bad { border-color: var(--bad); }
-    #result .warn { color: var(--warn); margin-top: 6px; }
-    button { font: inherit; font-size: .9rem; margin-top: 16px; padding: 6px 12px; border-radius: 8px; border: 1px solid #8888; background: transparent; color: inherit; cursor: pointer; }
-    footer { margin-top: 48px; font-size: .85rem; opacity: .7; }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <nav aria-label="Narzędzia KSeF">
+    <a href="./" aria-current="page">Sprawdź tytuł przelewu</a>
+    <a href="tytul-kilka-faktur.html">Tytuł za kilka faktur</a>
+    <a href="roznica-vat.html">Kontrahent zapłacił mniej</a>
+  </nav>
   <main>
     <h1>Czy w tytule przelewu jest dobry numer KSeF?</h1>
     <p class="lead">Od 1 stycznia 2027 przelew za fakturę z KSeF między czynnymi podatnikami VAT ma zawierać jej numer KSeF albo identyfikator zbiorczy. Sprawdź tytuł, zanim wyślesz przelew.</p>
@@ -40,7 +30,7 @@
   </main>
 
   <footer>
-    <p>Sprawdzenie działa w Twojej przeglądarce. Numery i tytuły nigdzie nie są wysyłane, <a href="https://github.com/spietrza/ksef-tytul-przelewu">kod jest publiczny</a>.</p>
+    <p>Sprawdzenie działa w Twojej przeglądarce. Dane nigdzie nie są wysyłane, <a href="https://github.com/spietrza/ksef-tytul-przelewu">kod jest publiczny</a>.</p>
     <p>Narzędzie sprawdza format i zgodność numeru, nie sumę kontrolną. To pomoc edukacyjna, nie porada podatkowa. Zasady płatności opisuje FAQ Ministerstwa Finansów na <a href="https://ksef.podatki.gov.pl/">ksef.podatki.gov.pl</a>.</p>
   </footer>
 
