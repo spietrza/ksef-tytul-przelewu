@@ -1,7 +1,7 @@
 // Run: node check.test.mjs (no dependencies). Prints one "ok …" line per section.
 import assert from 'node:assert/strict';
 import {
-  checkTitle, buildTitle, vatShortfall, parseKsefNumber, findKsefNumbers, isValidNip, ksefChecksum, ksefStart, PROBLEM, TITLE_LIMIT,
+  checkTitle, buildTitle, vatShortfall, parseKsefNumber, findKsefNumbers, isValidNip, ksefChecksum, ksefStart, PROBLEM,
 } from './check.js';
 
 const TODAY = new Date('2026-12-08T12:00:00Z'); // fixed "today", so date rules do not drift with the calendar
@@ -60,6 +60,11 @@ const OFFICIAL = ['5265877635-20250826-0100001AF629-AF', '1111111111-IZ202607-65
   for (const body of ['1111111111-20220101-0A1B2C3D4E5F', '1111111111-20261208-0A1B2C3D4E5F', '1111111111-IZ202201-0A1B2C3D4E5F', '1111111111-20240229-0A1B2C3D4E5F']) {
     assert.equal(parseKsefNumber(withSum(body), TODAY).status, 'ok', body); // launch day, today, first IZ month, leap day
   }
+  // "today" is the date in Warsaw: just after midnight in Poland, a New York user (still the previous day) can paste today's number
+  const justAfterMidnight = new Date('2026-12-08T23:30:00Z'); // 9.12 00:30 in Warsaw, 8.12 18:30 in New York
+  const fresh = withSum('1111111111-20261209-0A1B2C3D4E5F');
+  assert.equal(parseKsefNumber(fresh, justAfterMidnight).status, 'ok');
+  assert.equal(parseKsefNumber(withSum('1111111111-20261210-0A1B2C3D4E5F'), justAfterMidnight).status, 'date'); // tomorrow in Warsaw
   console.log('ok dates');
 }
 
@@ -94,11 +99,9 @@ const OFFICIAL = ['5265877635-20250826-0100001AF629-AF', '1111111111-IZ202607-65
   // letters glued before the NIP do not break the number: it is whole, so it is not "truncated"
   for (const t of [`KSEF${N}`, `nr${N}`, `KSeF:${N}`, `FV/${N}`]) assert.equal(st(N, t), 'ok', t);
 
-  // "today" is the date in Warsaw: just after midnight in Poland, a New York user (still the previous day) can paste today's number
-  const justAfterMidnight = new Date('2026-12-08T23:30:00Z'); // 9.12 00:30 in Warsaw, 8.12 18:30 in New York
-  const fresh = withSum('1111111111-20261209-0A1B2C3D4E5F');
-  assert.equal(parseKsefNumber(fresh, justAfterMidnight).status, 'ok');
-  assert.equal(parseKsefNumber(withSum('1111111111-20261210-0A1B2C3D4E5F'), justAfterMidnight).status, 'date'); // tomorrow in Warsaw
+  // the whole number counts from where it really starts, not from an earlier glued copy
+  assert.equal(st(N, `9${N} ${'x'.repeat(100)} ${N}`), 'truncated');
+  assert.equal(st(N, `9${N} ${N}`), 'ok');
 
   // every reason parseKsefNumber gives rejects the expected number, with its own wording
   for (const [id, problem] of [[TYPO, 'checksum'], [withSum('1234567890-20261201-0A1B2C3D4E5F'), 'nip'], [withSum('1111111111-IZ202613-0A1B2C3D4E5F'), 'date']]) {
@@ -156,11 +159,14 @@ const OFFICIAL = ['5265877635-20250826-0100001AF629-AF', '1111111111-IZ202607-65
   assert.deepEqual(cut.rejected, [{ id: short, problem: PROBLEM.format }]);
   assert.deepEqual(buildTitle('FV', `${B}\nFaktura ${N.slice(0, 30)} grudzień`, TODAY).rejected.map((x) => x.problem), [PROBLEM.format]);
   assert.deepEqual(buildTitle('FV', `${B}\n${N}0`, TODAY).rejected.map((x) => x.id), [`${N}0`]); // one character too many
+  // a broken number next to a good one on the same line is caught too
+  const sameLine = buildTitle('FV', `${B}, ${short}`, TODAY);
+  assert.deepEqual(sameLine.ids, [B]);
+  assert.deepEqual(sameLine.rejected, [{ id: short, problem: PROBLEM.format }]);
   // ordinary text lines stay "skipped", they do not block the title
   assert.deepEqual(buildTitle('FV', `${B}\nFaktury za grudzień 2026, NIP 1111111111`, TODAY).rejected, []);
   assert.deepEqual(buildTitle('  ', '', TODAY), { title: '', ids: [], invalid: [], rejected: [], fits: true });
   for (const id of OFFICIAL) assert.deepEqual(buildTitle('FV', id, TODAY), { title: `FV ${id}`, ids: [id], invalid: [], rejected: [], fits: true }, id);
-  assert.equal(TITLE_LIMIT, 140);
   console.log('ok build');
 }
 
@@ -175,7 +181,7 @@ const OFFICIAL = ['5265877635-20250826-0100001AF629-AF', '1111111111-IZ202607-65
   assert.equal(s.net + s.vat, s.missing);
   assert.equal(s.missing, 100000);
 
-  // missing VAT = invoice VAT - VAT in the payment, so the three amounts always add up (Codex: 100.00 vs 99.92)
+  // missing VAT = invoice VAT - VAT in the payment, so the three amounts always add up
   assert.equal(vatShortfall('100', '99.92', 23).vat, 2); // 18.70 - 18.68, not round(0.08 * 23 / 123) = 0.01
   assert.equal(vatShortfall('0.03', '0.02', 23).vat, 1);
   for (let g = 1; g <= 3000; g += 7) {

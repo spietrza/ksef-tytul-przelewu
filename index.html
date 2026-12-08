@@ -29,7 +29,7 @@
 
     <label for="title">Tytuł przelewu</label>
     <textarea id="title" spellcheck="false" placeholder="FV 1/12/2026, 1111111111-20261201-0A1B2C3D4E5F-D6"></textarea>
-    <div class="hint"><span id="count">0</span> / 140 znaków</div>
+    <div class="hint"><span id="count">0</span> / <span id="limit">140</span> znaków</div>
 
     <div id="result" role="status" aria-live="polite">Wpisz numer i tytuł.</div>
     <button id="example" type="button">Wstaw fikcyjny przykład z błędem</button>
@@ -52,7 +52,10 @@
       box.className = r.status === 'ok' ? 'ok' : 'bad';
       box.replaceChildren(document.createTextNode(r.message));
       for (const w of r.warnings) {
-        const d = document.createElement('div'); d.className = 'warn'; d.textContent = w; box.append(d);
+        const d = document.createElement('div');
+        d.className = 'warn';
+        d.textContent = w;
+        box.append(d);
       }
     };
     $('expected').addEventListener('input', render);
@@ -62,7 +65,7 @@
       $('title').value = 'FV 1/12/2026, 1111111111-20261201-0A1B2C3D4E5E-D6';
       render();
     });
-    console.assert(TITLE_LIMIT === 140);
+    $('limit').textContent = TITLE_LIMIT;
   </script>
 </body>
 </html>

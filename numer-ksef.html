@@ -43,11 +43,15 @@
     import { parseKsefNumber, PROBLEM } from './check.js';
     const $ = (id) => document.getElementById(id);
     const line = (text, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text; return d; };
-    const table = (rows) => { const t = document.createElement('table'); for (const [k, v] of rows) { const tr = t.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = v; } return t; };
+    const table = (rows) => {
+      const t = document.createElement('table');
+      for (const [k, v] of rows) { const tr = t.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = v; }
+      return t;
+    };
     const fmt = (d) => `${d.slice(6)}.${d.slice(4, 6)}.${d.slice(0, 4)}`;
     const MSG = {
       empty: 'Wklej numer KSeF.',
-      format: 'To nie jest numer KSeF. Poprawny ma 35 znaków w układzie NIP-RRRRMMDD-12 znaków-2 znaki, np. 5265877635-20250826-0100001AF629-AF.',
+      format: 'To nie jest numer KSeF. Poprawny ma 35 znaków w układzie NIP-RRRRMMDD-12 znaków-2 znaki, np. 5265877635-20250826-0100001AF629-AF (identyfikator zbiorczy zamiast daty ma IZ i miesiąc: NIP-IZRRRRMM-…).',
       nip: `Ten numer ${PROBLEM.nip}, więc jest w nim literówka.`,
       date: `Ten numer ${PROBLEM.date}, więc jest w nim literówka.`,
       checksum: 'Suma kontrolna się nie zgadza: w numerze jest literówka. Skopiuj go jeszcze raz z faktury albo z KSeF.',
@@ -62,7 +66,10 @@
         const rows = [['NIP sprzedawcy', r.status === 'nip' ? `${r.nip}, błędny` : `${r.nip} ✓`]];
         if (r.kind === 'collective') rows.push(['Rodzaj', 'identyfikator zbiorczy'], ['Miesiąc', `${r.date.slice(6)}.${r.date.slice(2, 6)}`]);
         else rows.push(['Data przyjęcia do KSeF', fmt(r.date)]);
-        rows.push(['Część techniczna', r.tech], ['Suma kontrolna', r.status === 'checksum' ? `${r.sum}, powinno być ${r.expectedSum}` : r.expectedSum ? `${r.sum} ✓` : `${r.sum} (nie sprawdzono)`]);
+        let sum = `${r.sum} (nie sprawdzono)`; // nip or date failed first, so the checksum was not computed
+        if (r.status === 'checksum') sum = `${r.sum}, powinno być ${r.expectedSum}`;
+        else if (r.expectedSum) sum = `${r.sum} ✓`;
+        rows.push(['Część techniczna', r.tech], ['Suma kontrolna', sum]);
         parts.push(table(rows));
       }
       if (r.status === 'checksum') parts.push(line('Nie poprawiaj sumy ręcznie: literówka może być w dowolnym miejscu numeru.', 'warn'));
