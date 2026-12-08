@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kontrahent zapłacił mniej: ile brakuje netto i VAT</title>
+  <meta name="description" content="Darmowy kalkulator niedopłaty faktury: ile brakuje brutto, ile z tego to netto, a ile VAT. Pokazuje też, ile VAT powinno wpłynąć na rachunek VAT przy podzielonej płatności.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav aria-label="Narzędzia KSeF">
+    <a href="./">Sprawdź tytuł przelewu</a>
+    <a href="tytul-kilka-faktur.html">Tytuł za kilka faktur</a>
+    <a href="roznica-vat.html" aria-current="page">Kontrahent zapłacił mniej</a>
+  </nav>
+  <main>
+    <h1>Kontrahent zapłacił mniej. Ile brakuje netto, a ile VAT?</h1>
+    <p class="lead">Faktury w KSeF nie da się usunąć ani odrzucić, więc różnicę trzeba wyjaśnić z kontrahentem. Policz, ile dokładnie brakuje i jaka część to VAT.</p>
+
+    <div class="row">
+      <div>
+        <label for="gross">Kwota faktury brutto (zł)</label>
+        <input id="gross" class="num" inputmode="decimal" autocomplete="off" placeholder="10 000,00">
+      </div>
+      <div>
+        <label for="paid">Wpłynęło (zł)</label>
+        <input id="paid" class="num" inputmode="decimal" autocomplete="off" placeholder="9 000,00">
+      </div>
+    </div>
+    <label for="rate">Stawka VAT</label>
+    <select id="rate">
+      <option value="23">23%</option>
+      <option value="8">8%</option>
+      <option value="5">5%</option>
+      <option value="0">0% / zw.</option>
+    </select>
+    <div class="hint">Dla faktury z jedną stawką. Przy kilku stawkach policz każdą część osobno.</div>
+
+    <div id="result" role="status" aria-live="polite">Wpisz kwotę faktury i kwotę, która wpłynęła.</div>
+    <button id="example" type="button">Wstaw przykład</button>
+  </main>
+
+  <footer>
+    <p>Wszystko działa w Twojej przeglądarce. Dane nigdzie nie są wysyłane, <a href="https://github.com/spietrza/ksef-tytul-przelewu">kod jest publiczny</a>.</p>
+    <p>Kwoty zaokrąglane do grosza. To pomoc edukacyjna, nie porada podatkowa. Rozliczenie niedopłaty ustal z księgową.</p>
+  </footer>
+
+  <script type="module">
+    import { vatShortfall } from './check.js';
+    const $ = (id) => document.getElementById(id);
+    const zl = (g) => (g / 100).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł';
+    const line = (text, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text; return d; };
+    const table = (rows) => {
+      const t = document.createElement('table');
+      for (const [k, v] of rows) { const tr = t.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = v; }
+      return t;
+    };
+    const render = () => {
+      const box = $('result');
+      if (!$('gross').value && !$('paid').value) { box.className = ''; box.textContent = 'Wpisz kwotę faktury i kwotę, która wpłynęła.'; return; }
+      const r = vatShortfall($('gross').value, $('paid').value, $('rate').value);
+      if (r.status === 'invalid') { box.className = 'bad'; box.replaceChildren(line('Wpisz obie kwoty jako liczby, najwyżej dwa miejsca po przecinku, np. 1 230,50.')); return; }
+      const mpp = line(`Przy podzielonej płatności (MPP) z całej faktury na rachunek VAT powinno wpłynąć ${zl(r.invoiceVat)}.`, 'hint');
+      if (r.status === 'paid') { box.className = 'ok'; box.replaceChildren(line('Faktura zapłacona w całości.'), mpp); return; }
+      const over = r.status === 'over';
+      box.className = 'bad';
+      box.replaceChildren(
+        line(over ? 'Kontrahent zapłacił więcej niż faktura.' : 'Kontrahent zapłacił mniej niż faktura.'),
+        table([[over ? 'Nadpłata brutto' : 'Brakuje brutto', zl(Math.abs(r.missing))], ['w tym netto', zl(Math.abs(r.net))], ['w tym VAT', zl(Math.abs(r.vat))]]),
+        mpp,
+      );
+    };
+    for (const id of ['gross', 'paid', 'rate']) $(id).addEventListener('input', render);
+    $('example').addEventListener('click', () => { $('gross').value = '10 000,00'; $('paid').value = '9 000,00'; $('rate').value = '23'; render(); });
+  </script>
+</body>
+</html>
