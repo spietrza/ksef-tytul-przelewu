@@ -91,8 +91,8 @@ export function ksefChecksum(data) {
 }
 
 /**
- * Splits and validates a KSeF number. Collective identifiers (IZ) are recognised but their checksum is not checked:
- * shortcut: the published spec covers invoice numbers only; check IZ too once MF documents it.
+ * Splits and validates a KSeF number or collective identifier (IZ). Both use the same CRC-8;
+ * verified against the IZ examples in CIRFMF/ksef-docs open-api.json (…-E7, …-CD).
  * @returns {{status: 'empty'|'format'|'date'|'checksum'|'ok', kind?: 'invoice'|'collective', nip?: string, date?: string, tech?: string, sum?: string, expectedSum?: string}}
  */
 export function parseKsefNumber(input) {
@@ -101,18 +101,19 @@ export function parseKsefNumber(input) {
   const m = n.match(/^(\d{10})-(\d{8}|IZ\d{6})-([0-9A-F]{12})-([0-9A-F]{2})$/);
   if (!m) return { status: 'format' };
   const [, nip, date, tech, sum] = m;
-  if (date.startsWith('IZ')) return { status: 'ok', kind: 'collective', nip, date, tech, sum };
-  const d = new Date(`${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6)}T00:00:00Z`);
-  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10).replaceAll('-', '') !== date) return { status: 'date', kind: 'invoice', nip, date, tech, sum };
+  const kind = date.startsWith('IZ') ? 'collective' : 'invoice';
+  const ymd = kind === 'collective' ? `${date.slice(2)}01` : date;
+  const d = new Date(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10).replaceAll('-', '') !== ymd) return { status: 'date', kind, nip, date, tech, sum };
   const expectedSum = ksefChecksum(n.slice(0, 32));
-  return { status: expectedSum === sum ? 'ok' : 'checksum', kind: 'invoice', nip, date, tech, sum, expectedSum };
+  return { status: expectedSum === sum ? 'ok' : 'checksum', kind, nip, date, tech, sum, expectedSum };
 }
 
 const START = {
   big: '2026-02-01',    // sales above 200 mln zł gross in 2024
   rest: '2026-04-01',   // everyone else, apart from the two groups below
   small: '2027-01-01',  // monthly invoiced sales up to 10 000 zł gross
-  till: '2027-01-01',   // invoices issued from a cash register (incl. receipts with buyer NIP up to 450 zł)
+  till: '2027-01-01',   // invoices issued from a cash register (incl. receipts with buyer NIP up to 450 zł or 100 EUR)
 };
 
 /** When a business must start issuing invoices in KSeF (source: podatki.gov.pl, 16.11.2026). */
