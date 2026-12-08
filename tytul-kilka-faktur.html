@@ -47,9 +47,11 @@
       const box = $('result');
       const r = buildTitle($('prefix').value, $('ids').value);
       $('copy').hidden = true;
+      const fixes = r.rejected.map(({ id, problem }) => line(`Numer ${id} ${problem}, czyli literówkę. Skopiuj go jeszcze raz.`, 'warn'));
       if (!r.ids.length) {
-        box.className = r.invalid.length ? 'bad' : '';
-        box.replaceChildren(line(r.invalid.length ? 'Nie widzę tu numeru KSeF (35 znaków, np. 1111111111-20261201-0A1B2C3D4E5F-D6).' : 'Wklej numery faktur.'));
+        const empty = !r.invalid.length && !fixes.length;
+        box.className = empty ? '' : 'bad';
+        box.replaceChildren(line(empty ? 'Wklej numery faktur.' : 'Nie widzę tu poprawnego numeru KSeF (35 znaków, np. 1111111111-20261201-0A1B2C3D4E5F-D6).'), ...fixes);
         return;
       }
       const out = document.createElement('output'); out.textContent = r.title;
@@ -57,7 +59,7 @@
       const parts = [line(!r.fits ? 'Tytuł jest za długi:' : r.rejected.length ? 'Popraw literówkę przed wysłaniem:' : 'Tytuł gotowy:'), out, line(`${r.title.length} / ${TITLE_LIMIT} znaków, faktur: ${r.ids.length}`)];
       if (!r.fits) parts.push(line('Bank może uciąć koniec tytułu razem z ostatnim numerem. Zapłać osobnymi przelewami albo podaj identyfikator zbiorczy (z „IZ”), który obejmuje wiele faktur jednym numerem.', 'warn'));
       if (r.invalid.length) parts.push(line(`Pominięte linie bez numeru KSeF: ${r.invalid.length}.`, 'warn'));
-      for (const { id, problem } of r.rejected) parts.push(line(`Numer ${id} ${problem}, czyli literówkę. Skopiuj go jeszcze raz.`, 'warn'));
+      parts.push(...fixes);
       box.className = good ? 'ok' : 'bad';
       box.replaceChildren(...parts);
       $('copy').hidden = !good;

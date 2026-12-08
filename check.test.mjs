@@ -147,6 +147,17 @@ const OFFICIAL = ['5265877635-20250826-0100001AF629-AF', '1111111111-IZ202607-65
   assert.deepEqual(bad.rejected.map((x) => x.id), [TYPO, withSum('1111111111-IZ202613-0A1B2C3D4E5F')]);
 
   assert.deepEqual(buildTitle('', `9${N}A`, TODAY).ids, []); // glued number is not extracted
+
+  // a number with a missing or extra character is not silently dropped: it blocks the title like a typo
+  const short = N.slice(0, -1); // last checksum character lost while copying
+  const cut = buildTitle('FV', `${B}\n${short}`, TODAY);
+  assert.deepEqual(cut.ids, [B]);
+  assert.deepEqual(cut.invalid, []);
+  assert.deepEqual(cut.rejected, [{ id: short, problem: PROBLEM.format }]);
+  assert.deepEqual(buildTitle('FV', `${B}\nFaktura ${N.slice(0, 30)} grudzień`, TODAY).rejected.map((x) => x.problem), [PROBLEM.format]);
+  assert.deepEqual(buildTitle('FV', `${B}\n${N}0`, TODAY).rejected.map((x) => x.id), [`${N}0`]); // one character too many
+  // ordinary text lines stay "skipped", they do not block the title
+  assert.deepEqual(buildTitle('FV', `${B}\nFaktury za grudzień 2026, NIP 1111111111`, TODAY).rejected, []);
   assert.deepEqual(buildTitle('  ', '', TODAY), { title: '', ids: [], invalid: [], rejected: [], fits: true });
   for (const id of OFFICIAL) assert.deepEqual(buildTitle('FV', id, TODAY), { title: `FV ${id}`, ids: [id], invalid: [], rejected: [], fits: true }, id);
   assert.equal(TITLE_LIMIT, 140);
@@ -163,6 +174,20 @@ const OFFICIAL = ['5265877635-20250826-0100001AF629-AF', '1111111111-IZ202607-65
   assert.equal(s.vat, 18699);
   assert.equal(s.net + s.vat, s.missing);
   assert.equal(s.missing, 100000);
+
+  // missing VAT = invoice VAT - VAT in the payment, so the three amounts always add up (Codex: 100.00 vs 99.92)
+  assert.equal(vatShortfall('100', '99.92', 23).vat, 2); // 18.70 - 18.68, not round(0.08 * 23 / 123) = 0.01
+  assert.equal(vatShortfall('0.03', '0.02', 23).vat, 1);
+  for (let g = 1; g <= 3000; g += 7) {
+    for (let p = 0; p <= g + 50; p += 13) {
+      for (const rate of [0, 5, 8, 23]) {
+        const v = vatShortfall((g / 100).toFixed(2), (p / 100).toFixed(2), rate);
+        const paidVat = Math.round(p * rate / (100 + rate));
+        assert.equal(paidVat + v.vat, v.invoiceVat, `${g} ${p} ${rate}`);
+        assert.equal(v.net + v.vat, v.missing, `${g} ${p} ${rate}`);
+      }
+    }
+  }
 
   assert.equal(vatShortfall('100', '100', 23).status, 'paid');
   const over = vatShortfall('100', '110', 23);
