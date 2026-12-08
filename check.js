@@ -8,6 +8,7 @@ const ID_BODY = String.raw`(\d{10})-(\d{8}|IZ\d{6})-([0-9A-F]{12})-([0-9A-F]{2})
 // Letters before are fine: "KSEF1111111111-…" or "nr1111111111-…" still holds the whole number.
 const ID_IN_TEXT = new RegExp(`(?<![0-9])${ID_BODY}(?![0-9A-Z])`, 'g');
 const ID_WHOLE = new RegExp(`^${ID_BODY}$`);
+const BROKEN_ID = /\d{10}-(?:\d{8}|IZ\d{6})-[0-9A-Z-]*/;
 const KSEF_LAUNCH = '20220101'; // KSeF went live on 1.01.2022, so no number is older
 
 /** Why a well-formed number cannot be real, as a phrase after "Ten numer …" (one wording for every page). */
@@ -15,6 +16,7 @@ export const PROBLEM = {
   nip: 'ma błędny NIP (pierwsze 10 cyfr)',
   date: 'ma datę albo miesiąc, których nie ma w kalendarzu albo które są z przyszłości',
   checksum: 'ma błędną sumę kontrolną (ostatnie dwa znaki)',
+  format: 'ma brakujące albo zbędne znaki (numer KSeF ma 35)',
 };
 
 /** Uppercases a–z only, so the text keeps its length (toUpperCase turns "ß" into "SS"). */
@@ -74,6 +76,8 @@ const toGrosze = (s) => {
 
 /**
  * Splits an underpayment into net and VAT, in grosze (integer math, no float drift).
+ * Missing VAT = VAT of the invoice minus VAT contained in the payment, so paid VAT + missing VAT
+ * always equals the invoice VAT (rounding the shortfall on its own can be 1 grosz off).
  * shortcut: one VAT rate per invoice; mixed-rate invoices need a per-rate split.
  * @returns {{status: 'invalid'|'paid'|'over'|'short', missing: number, net: number, vat: number, invoiceVat: number}}
  */
@@ -83,22 +87,26 @@ export function vatShortfall(gross, paid, rate) {
   if (!(g > 0) || Number.isNaN(p) || !(r >= 0)) return { status: 'invalid', missing: 0, net: 0, vat: 0, invoiceVat: 0 };
   const missing = g - p;
   if (missing === 0) return { status: 'paid', missing, net: 0, vat: 0, invoiceVat };
-  const vat = Math.round(Math.abs(missing) * r / (100 + r)) * Math.sign(missing);
+  const vat = invoiceVat - Math.round(p * r / (100 + r));
   return { status: missing > 0 ? 'short' : 'over', missing, net: missing - vat, vat, invoiceVat };
 }
 
 /**
  * Builds a transfer title from free text with KSeF numbers (one per line or mixed with other text).
  * `rejected` lists numbers that cannot be real, with the reason; the title is not safe to use while it is non-empty.
+ * A line that starts like a number (NIP-date) but holds no whole number is a broken number, not other text.
  * @returns {{title: string, ids: string[], invalid: string[], rejected: {id: string, problem: string}[], fits: boolean}}
  */
 export function buildTitle(prefix, numbersText, today = new Date()) {
   const lines = String(numbersText || '').split('\n');
   const ids = findKsefNumbers(lines.join('\n'));
-  const invalid = lines.filter((l) => l.trim() && !findKsefNumbers(l).length).map((l) => l.trim());
-  const rejected = ids
-    .map((id) => ({ id, problem: PROBLEM[parseKsefNumber(id, today).status] }))
-    .filter((r) => r.problem);
+  const leftover = lines.filter((l) => l.trim() && !findKsefNumbers(l).length);
+  const broken = leftover.map((l) => upper(l).match(BROKEN_ID)?.[0]).filter(Boolean);
+  const invalid = leftover.filter((l) => !BROKEN_ID.test(upper(l))).map((l) => l.trim());
+  const rejected = [
+    ...ids.map((id) => ({ id, problem: PROBLEM[parseKsefNumber(id, today).status] })).filter((r) => r.problem),
+    ...broken.map((id) => ({ id, problem: PROBLEM.format })),
+  ];
   const title = [String(prefix || '').trim(), ...ids].filter(Boolean).join(' ');
   return { title, ids, invalid, rejected, fits: title.length <= TITLE_LIMIT };
 }
