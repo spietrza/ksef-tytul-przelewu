@@ -11,20 +11,22 @@
 </head>
 <body>
   <nav aria-label="Narzędzia KSeF">
-    <a href="./" aria-current="page">Sprawdź tytuł przelewu</a>
-    <a href="tytul-kilka-faktur">Tytuł za kilka faktur</a>
-    <a href="roznica-vat">Kontrahent zapłacił mniej</a>
+    <a href="./" aria-current="page">Tytuł przelewu</a>
+    <a href="tytul-kilka-faktur">Kilka faktur</a>
+    <a href="roznica-vat">Zapłacił mniej</a>
+    <a href="numer-ksef">Sprawdź numer KSeF</a>
+    <a href="od-kiedy-ksef">Od kiedy KSeF</a>
   </nav>
   <main>
     <h1>Czy w tytule przelewu jest dobry numer KSeF?</h1>
     <p class="lead">Od 1 stycznia 2027 przelew za fakturę z KSeF między czynnymi podatnikami VAT ma zawierać jej numer KSeF albo identyfikator zbiorczy. Sprawdź tytuł, zanim wyślesz przelew.</p>
 
     <label for="expected">Numer KSeF z faktury</label>
-    <input id="expected" autocomplete="off" spellcheck="false" placeholder="1234567890-20261218-0A1B2C3D4E5F-7C">
+    <input id="expected" autocomplete="off" spellcheck="false" placeholder="1234567890-20261218-0A1B2C3D4E5F-49">
     <div class="hint">35 znaków. Przy płatności za kilka faktur: identyfikator zbiorczy (z „IZ”).</div>
 
     <label for="title">Tytuł przelewu</label>
-    <textarea id="title" spellcheck="false" placeholder="FV 18/12/2026, 1234567890-20261218-0A1B2C3D4E5F-7C"></textarea>
+    <textarea id="title" spellcheck="false" placeholder="FV 18/12/2026, 1234567890-20261218-0A1B2C3D4E5F-49"></textarea>
     <div class="hint"><span id="count">0</span> / 140 znaków</div>
 
     <div id="result" role="status" aria-live="polite">Wpisz numer i tytuł.</div>
@@ -54,8 +56,8 @@
     $('expected').addEventListener('input', render);
     $('title').addEventListener('input', render);
     $('example').addEventListener('click', () => {
-      $('expected').value = '1234567890-20261218-0A1B2C3D4E5F-7C';
-      $('title').value = 'FV 18/12/2026, 1234567890-20261218-0A1B2C3D4E5F-7D';
+      $('expected').value = '1234567890-20261218-0A1B2C3D4E5F-49';
+      $('title').value = 'FV 18/12/2026, 1234567890-20261218-0A1B2C3D4E5E-49';
       render();
     });
     console.assert(TITLE_LIMIT === 140);

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Od kiedy KSeF jest obowiązkowy dla Twojej firmy?</title>
+  <meta name="description" content="Sprawdź, od kiedy musisz wystawiać faktury w KSeF: 1 lutego 2026, 1 kwietnia 2026 albo 1 stycznia 2027 (sprzedaż do 10 000 zł miesięcznie i faktury z kasy).">
+  <link rel="canonical" href="https://ksef.sebastianpietrzak.com/od-kiedy-ksef">
+  <script>if (location.hostname.endsWith('github.io')) location.replace('https://ksef.sebastianpietrzak.com' + location.pathname.replace('/ksef-tytul-przelewu', '') + location.search);</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav aria-label="Narzędzia KSeF">
+    <a href="./">Tytuł przelewu</a>
+    <a href="tytul-kilka-faktur">Kilka faktur</a>
+    <a href="roznica-vat">Zapłacił mniej</a>
+    <a href="numer-ksef">Sprawdź numer KSeF</a>
+    <a href="od-kiedy-ksef" aria-current="page">Od kiedy KSeF</a>
+  </nav>
+  <main>
+    <h1>Od kiedy musisz wystawiać faktury w KSeF?</h1>
+    <p class="lead">Obowiązek wchodził etapami. Zaznacz, co pasuje do Twojej firmy.</p>
+
+    <fieldset id="groups">
+      <legend>Twoja firma</legend>
+      <label class="opt"><input type="radio" name="g" value="big"> Sprzedaż z VAT w 2024 r. przekroczyła 200 mln zł</label>
+      <label class="opt"><input type="radio" name="g" value="small"> Sprzedaż na fakturach to najwyżej 10 000 zł brutto miesięcznie</label>
+      <label class="opt"><input type="radio" name="g" value="till"> Faktury wystawiam z kasy fiskalnej (także paragony z NIP do 450 zł)</label>
+      <label class="opt"><input type="radio" name="g" value="rest"> Żadne z powyższych</label>
+    </fieldset>
+
+    <div id="result" role="status" aria-live="polite">Wybierz jedną odpowiedź.</div>
+  </main>
+
+  <footer>
+    <p>Wszystko działa w Twojej przeglądarce. Dane nigdzie nie są wysyłane, <a href="https://github.com/spietrza/ksef-tytul-przelewu">kod jest publiczny</a>.</p>
+    <p>Terminy według <a href="https://podatki.gov.pl/aktualnosci/ostatni-etap-wdrozenia-ksef-zmiany-od-1-stycznia-2027-r">podatki.gov.pl</a> (stan na 17.11.2026). Jeśli kilka odpowiedzi pasuje, obowiązuje wcześniejsza data. To pomoc edukacyjna, nie porada podatkowa.</p>
+  </footer>
+
+  <script type="module">
+    import { ksefStart } from './check.js';
+    const fmt = (d) => `${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
+    const line = (text, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text; return d; };
+    const link = (text, href) => { const d = document.createElement('div'); d.className = 'hint'; const a = document.createElement('a'); a.href = href; a.textContent = text; d.append(a); return d; };
+    document.getElementById('groups').addEventListener('change', (e) => {
+      const r = ksefStart(e.target.value);
+      const box = document.getElementById('result');
+      box.className = r.started ? 'ok' : 'bad';
+      box.replaceChildren(
+        line(r.started ? `Obowiązek wystawiania faktur w KSeF masz od ${fmt(r.date)}.` : `Musisz wystawiać faktury w KSeF od ${fmt(r.date)}. Zostało ${r.days} ${r.days === 1 ? 'dzień' : 'dni'}.`),
+        line('Odbierać faktury przez KSeF muszą wszyscy od 1.02.2026.', 'hint'),
+        line('Od 1.01.2027 w przelewie za fakturę z KSeF między czynnymi podatnikami VAT trzeba podać jej numer KSeF.', 'hint'),
+        link('Sprawdź tytuł przelewu →', './'),
+        line('Kary za błędy w KSeF: projekt ustawy przesuwa je do końca 2027 r. Sprawdź, czy ustawa weszła w życie.', 'warn'),
+      );
+    });
+  </script>
+</body>
+</html>

@@ -22,6 +22,9 @@ export function checkTitle(expected, title) {
   if (!new RegExp(`^${ID_PATTERN.source}$`).test(exp)) {
     return { status: 'bad-expected', message: 'To nie wygląda na numer KSeF ani identyfikator zbiorczy (35 znaków, np. 1234567890-20261218-0A1B2C3D4E5F-7C). Skopiuj go jeszcze raz z faktury.', warnings };
   }
+  if (parseKsefNumber(exp).status === 'checksum') {
+    return { status: 'bad-expected', message: 'Ten numer KSeF ma błędną sumę kontrolną (ostatnie dwa znaki), więc jest w nim literówka. Skopiuj go jeszcze raz z faktury.', warnings };
+  }
   const found = t.match(ID_PATTERN) || [];
   if (found.includes(exp)) {
     const cut = t.indexOf(exp) + exp.length > TITLE_LIMIT;
@@ -30,7 +33,8 @@ export function checkTitle(expected, title) {
       : { status: 'ok', message: 'Numer KSeF jest w tytule i zgadza się z fakturą.', warnings };
   }
   if (found.length) {
-    return { status: 'other', message: `W tytule jest inny numer (${found[0]}). To numer z innej faktury albo literówka.`, warnings };
+    const typo = parseKsefNumber(found[0]).status === 'checksum' ? ' Jego suma kontrolna się nie zgadza, więc to prawie na pewno literówka.' : ' To numer z innej faktury albo literówka.';
+    return { status: 'other', message: `W tytule jest inny numer (${found[0]}).${typo}`, warnings };
   }
   if (t.includes(exp.slice(0, 20))) {
     return { status: 'truncated', message: 'W tytule jest tylko początek numeru. Numer jest ucięty albo ma literówkę.', warnings };
@@ -72,5 +76,49 @@ export function buildTitle(prefix, numbersText) {
     for (const id of found) if (!ids.includes(id)) ids.push(id);
   }
   const title = [String(prefix || '').trim(), ...ids].filter(Boolean).join(' ');
-  return { title, ids, invalid, fits: title.length <= TITLE_LIMIT };
+  const typos = ids.filter((id) => parseKsefNumber(id).status === 'checksum');
+  return { title, ids, invalid, typos, fits: title.length <= TITLE_LIMIT };
+}
+
+/** CRC-8 (poly 0x07, init 0x00) over the first 32 characters, as specified in CIRFMF/ksef-docs faktury/numer-ksef.md. */
+export function ksefChecksum(data) {
+  let c = 0;
+  for (const ch of data) {
+    c ^= ch.charCodeAt(0);
+    for (let i = 0; i < 8; i++) c = c & 0x80 ? ((c << 1) ^ 0x07) & 0xff : (c << 1) & 0xff;
+  }
+  return c.toString(16).toUpperCase().padStart(2, '0');
+}
+
+/**
+ * Splits and validates a KSeF number. Collective identifiers (IZ) are recognised but their checksum is not checked:
+ * shortcut: the published spec covers invoice numbers only; check IZ too once MF documents it.
+ * @returns {{status: 'empty'|'format'|'date'|'checksum'|'ok', kind?: 'invoice'|'collective', nip?: string, date?: string, tech?: string, sum?: string, expectedSum?: string}}
+ */
+export function parseKsefNumber(input) {
+  const n = String(input || '').trim().toUpperCase();
+  if (!n) return { status: 'empty' };
+  const m = n.match(/^(\d{10})-(\d{8}|IZ\d{6})-([0-9A-F]{12})-([0-9A-F]{2})$/);
+  if (!m) return { status: 'format' };
+  const [, nip, date, tech, sum] = m;
+  if (date.startsWith('IZ')) return { status: 'ok', kind: 'collective', nip, date, tech, sum };
+  const d = new Date(`${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6)}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10).replaceAll('-', '') !== date) return { status: 'date', kind: 'invoice', nip, date, tech, sum };
+  const expectedSum = ksefChecksum(n.slice(0, 32));
+  return { status: expectedSum === sum ? 'ok' : 'checksum', kind: 'invoice', nip, date, tech, sum, expectedSum };
+}
+
+const START = {
+  big: '2026-02-01',    // sales above 200 mln zł gross in 2024
+  rest: '2026-04-01',   // everyone else, apart from the two groups below
+  small: '2027-01-01',  // monthly invoiced sales up to 10 000 zł gross
+  till: '2027-01-01',   // invoices issued from a cash register (incl. receipts with buyer NIP up to 450 zł)
+};
+
+/** When a business must start issuing invoices in KSeF (source: podatki.gov.pl, 16.11.2026). */
+export function ksefStart(group, today = new Date()) {
+  const date = START[group];
+  if (!date) return null;
+  const days = Math.ceil((Date.parse(`${date}T00:00:00Z`) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+  return { date, days, started: days <= 0 };
 }
