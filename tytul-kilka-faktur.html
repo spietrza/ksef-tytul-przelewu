@@ -36,7 +36,7 @@
 
   <footer>
     <p>Wszystko działa w Twojej przeglądarce. Dane nigdzie nie są wysyłane, <a href="https://github.com/spietrza/ksef-tytul-przelewu">kod jest publiczny</a>.</p>
-    <p>Narzędzie sprawdza format numeru, nie sumę kontrolną. To pomoc edukacyjna, nie porada podatkowa. Zasady płatności i identyfikator zbiorczy opisuje FAQ Ministerstwa Finansów na <a href="https://ksef.podatki.gov.pl/">ksef.podatki.gov.pl</a>.</p>
+    <p>Narzędzie sprawdza format, datę i sumę kontrolną każdego numeru. To pomoc edukacyjna, nie porada podatkowa. Zasady płatności i identyfikator zbiorczy opisuje FAQ Ministerstwa Finansów na <a href="https://ksef.podatki.gov.pl/">ksef.podatki.gov.pl</a>.</p>
   </footer>
 
   <script type="module">
@@ -53,10 +53,11 @@
         return;
       }
       const out = document.createElement('output'); out.textContent = r.title;
-      const good = r.fits && !r.typos.length;
-      const parts = [line(!r.fits ? 'Tytuł jest za długi:' : r.typos.length ? 'Popraw literówkę przed wysłaniem:' : 'Tytuł gotowy:'), out, line(`${r.title.length} / ${TITLE_LIMIT} znaków, faktur: ${r.ids.length}`)];
+      const good = r.fits && !r.typos.length && !r.badDates.length;
+      const parts = [line(!r.fits ? 'Tytuł jest za długi:' : r.typos.length || r.badDates.length ? 'Popraw literówkę przed wysłaniem:' : 'Tytuł gotowy:'), out, line(`${r.title.length} / ${TITLE_LIMIT} znaków, faktur: ${r.ids.length}`)];
       if (!r.fits) parts.push(line('Bank może uciąć koniec tytułu razem z ostatnim numerem. Zapłać osobnymi przelewami albo podaj identyfikator zbiorczy (z „IZ”), który obejmuje wiele faktur jednym numerem.', 'warn'));
       if (r.invalid.length) parts.push(line(`Pominięte linie bez numeru KSeF: ${r.invalid.length}.`, 'warn'));
+      for (const id of r.badDates) parts.push(line(`Numer ${id} ma datę albo miesiąc, których nie ma w kalendarzu, czyli literówkę. Skopiuj go jeszcze raz.`, 'warn'));
       for (const id of r.typos) parts.push(line(`Numer ${id} ma błędną sumę kontrolną, czyli literówkę. Skopiuj go jeszcze raz.`, 'warn'));
       box.className = good ? 'ok' : 'bad';
       box.replaceChildren(...parts);
