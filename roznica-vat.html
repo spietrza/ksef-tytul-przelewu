@@ -66,7 +66,7 @@
     };
     const render = () => {
       const box = $('result');
-      if (!$('gross').value && !$('paid').value) { box.className = ''; box.textContent = 'Wpisz kwotę faktury i kwotę, która wpłynęła.'; return; }
+      if (!$('gross').value.trim() || !$('paid').value.trim()) { box.className = ''; box.textContent = 'Wpisz kwotę faktury i kwotę, która wpłynęła.'; return; }
       const r = vatShortfall($('gross').value, $('paid').value, $('rate').value);
       if (r.status === 'invalid') { box.className = 'bad'; box.replaceChildren(line('Wpisz obie kwoty jako liczby, najwyżej dwa miejsca po przecinku, np. 1 230,50.')); return; }
       const mpp = line(`Przy podzielonej płatności (MPP) z całej faktury na rachunek VAT powinno wpłynąć ${zl(r.invoiceVat)}.`, 'hint');

@@ -24,11 +24,11 @@
     <p class="lead">Od 1 stycznia 2027 przelew za fakturę z KSeF między czynnymi podatnikami VAT ma zawierać jej numer KSeF albo identyfikator zbiorczy. Sprawdź tytuł, zanim wyślesz przelew.</p>
 
     <label for="expected">Numer KSeF z faktury</label>
-    <input id="expected" autocomplete="off" spellcheck="false" placeholder="1234567890-20261218-0A1B2C3D4E5F-49">
+    <input id="expected" autocomplete="off" spellcheck="false" placeholder="1111111111-20261201-0A1B2C3D4E5F-D6">
     <div class="hint">35 znaków. Przy płatności za kilka faktur: identyfikator zbiorczy (z „IZ”).</div>
 
     <label for="title">Tytuł przelewu</label>
-    <textarea id="title" spellcheck="false" placeholder="FV 18/12/2026, 1234567890-20261218-0A1B2C3D4E5F-49"></textarea>
+    <textarea id="title" spellcheck="false" placeholder="FV 1/12/2026, 1111111111-20261201-0A1B2C3D4E5F-D6"></textarea>
     <div class="hint"><span id="count">0</span> / 140 znaków</div>
 
     <div id="result" role="status" aria-live="polite">Wpisz numer i tytuł.</div>
@@ -37,7 +37,7 @@
 
   <footer>
     <p>Sprawdzenie działa w Twojej przeglądarce. Dane nigdzie nie są wysyłane, <a href="https://github.com/spietrza/ksef-tytul-przelewu">kod jest publiczny</a>.</p>
-    <p>Narzędzie sprawdza format i zgodność numeru, nie sumę kontrolną. To pomoc edukacyjna, nie porada podatkowa. Zasady płatności opisuje FAQ Ministerstwa Finansów na <a href="https://ksef.podatki.gov.pl/">ksef.podatki.gov.pl</a>.</p>
+    <p>Narzędzie sprawdza format, NIP, datę i sumę kontrolną numeru oraz to, czy w tytule jest ten sam numer. To pomoc edukacyjna, nie porada podatkowa. Zasady płatności opisuje FAQ Ministerstwa Finansów na <a href="https://ksef.podatki.gov.pl/">ksef.podatki.gov.pl</a>.</p>
   </footer>
 
   <script type="module">
@@ -58,8 +58,8 @@
     $('expected').addEventListener('input', render);
     $('title').addEventListener('input', render);
     $('example').addEventListener('click', () => {
-      $('expected').value = '1234567890-20261218-0A1B2C3D4E5F-49';
-      $('title').value = 'FV 18/12/2026, 1234567890-20261218-0A1B2C3D4E5E-49';
+      $('expected').value = '1111111111-20261201-0A1B2C3D4E5F-D6';
+      $('title').value = 'FV 1/12/2026, 1111111111-20261201-0A1B2C3D4E5E-D6';
       render();
     });
     console.assert(TITLE_LIMIT === 140);
