@@ -4,7 +4,9 @@ Darmowe narzędzia KSeF do przelewów (obowiązek numeru KSeF w tytule od 1 styc
 
 - `index.html`: czy tytuł przelewu zawiera poprawny numer KSeF albo identyfikator zbiorczy,
 - `tytul-kilka-faktur.html`: tytuł przelewu za kilka faktur, z limitem 140 znaków,
-- `roznica-vat.html`: niedopłata faktury rozbita na netto i VAT.
+- `roznica-vat.html`: niedopłata faktury rozbita na netto i VAT,
+- `numer-ksef.html`: walidator numeru KSeF i identyfikatora zbiorczego (NIP, data, suma kontrolna),
+- `od-kiedy-ksef.html`: od kiedy firma musi wystawiać faktury w KSeF.
 
 Wszystko działa w przeglądarce, nic nie jest wysyłane. Logika w `check.js`, test: `node check.test.mjs`.
 

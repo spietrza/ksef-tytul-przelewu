@@ -56,7 +56,10 @@
       }
       const out = document.createElement('output'); out.textContent = r.title;
       const good = r.fits && !r.rejected.length;
-      const parts = [line(!r.fits ? 'Tytuł jest za długi:' : r.rejected.length ? 'Popraw literówkę przed wysłaniem:' : 'Tytuł gotowy:'), out, line(`${r.title.length} / ${TITLE_LIMIT} znaków, faktur: ${r.ids.length}`)];
+      let heading = 'Tytuł gotowy:';
+      if (!r.fits) heading = 'Tytuł jest za długi:';
+      else if (r.rejected.length) heading = 'Popraw literówkę przed wysłaniem:';
+      const parts = [line(heading), out, line(`${r.title.length} / ${TITLE_LIMIT} znaków, faktur: ${r.ids.length}`)];
       if (!r.fits) parts.push(line('Bank może uciąć koniec tytułu razem z ostatnim numerem. Zapłać osobnymi przelewami albo podaj identyfikator zbiorczy (z „IZ”), który obejmuje wiele faktur jednym numerem.', 'warn'));
       if (r.invalid.length) parts.push(line(`Pominięte linie bez numeru KSeF: ${r.invalid.length}.`, 'warn'));
       parts.push(...fixes);
