@@ -7,6 +7,8 @@
   <meta name="description" content="Darmowy kalkulator niedopłaty faktury: ile brakuje brutto, ile z tego to netto, a ile VAT. Pokazuje też, ile VAT powinno wpłynąć na rachunek VAT przy podzielonej płatności.">
   <link rel="canonical" href="https://ksef.sebastianpietrzak.com/roznica-vat">
   <script>if (location.hostname.endsWith('github.io')) location.replace('https://ksef.sebastianpietrzak.com' + location.pathname.replace('/ksef-tytul-przelewu', '') + location.search);</script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Kalkulator niedopłaty faktury: netto i VAT", "description": "Rozbija niedopłatę faktury na netto i VAT; pokazuje VAT należny na rachunek VAT przy MPP.", "url": "https://ksef.sebastianpietrzak.com/roznica-vat", "inLanguage": "pl", "applicationCategory": "FinanceApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "PLN"}, "author": {"@type": "Person", "name": "Sebastian Pietrzak", "url": "https://sebastianpietrzak.com"}}</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -42,6 +44,9 @@
 
     <div id="result" role="status" aria-live="polite">Wpisz kwotę faktury i kwotę, która wpłynęła.</div>
     <button id="example" type="button">Wstaw przykład</button>
+
+    <h2>Jak to liczymy</h2>
+    <p>Brakująca kwota brutto to faktura brutto minus wpłata. VAT w niej to brakująca kwota × stawka / (100 + stawka), zaokrąglony do grosza; reszta to netto. Przykład: faktura 10 000 zł brutto z VAT 23%, wpłata 9 000 zł: brakuje 1 000 zł, w tym 186,99 zł VAT i 813,01 zł netto.</p>
   </main>
 
   <footer>
